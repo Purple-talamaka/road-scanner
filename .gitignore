@@ -1,0 +1,12 @@
+.venv/
+.idea/
+__pycache__/
+*.pyc
+*.pt
+*.onnx
+/assets/
+/models/
+/colab/
+/scripts/*
+!/scripts/cvat_yolo.py
+!/scripts/eval_detections.py

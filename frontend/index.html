@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Дорожный сканер</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/quality.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Дорожный <strong>сканер</strong></span>
+      </a>
+      <nav class="tabstrip" aria-label="Режим обработки">
+        <button type="button" class="tab is-active" data-mode="photo" aria-current="page">Фото</button>
+        <button type="button" class="tab" data-mode="video">Видео</button>
+      </nav>
+      <div class="device"><span class="device-dot"></span><span id="device-label">Локальный запуск</span></div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Анализ фото</h1>
+        <p id="page-description">Найдите трещины и выбоины на снимке дороги.</p>
+      </div>
+      <span class="frame-tag" id="section-tag">IMG / 640 PX</span>
+    </section>
+
+    <div class="workspace">
+      <div class="main-column">
+        <section class="surface viewer" id="photo-panel" aria-label="Просмотр фотографии">
+          <div class="surface-header"><h2>Кадр дороги</h2><span class="source-label" id="photo-label">Пример из Уфы</span></div>
+          <div class="image-stage is-example" id="photo-stage">
+            <img id="photo-preview" src="/api/sample" alt="Кадр дороги в Уфе">
+            <canvas id="photo-boxes" aria-hidden="true"></canvas>
+            <span class="reticle" aria-hidden="true"></span>
+          </div>
+          <div class="surface-footer">
+            <span class="file-name" id="photo-file-name">Кадр для предпросмотра</span>
+            <button type="button" class="text-button" id="sample-button">Показать пример</button>
+          </div>
+          <div class="frame-navigation" id="photo-navigation" hidden>
+            <button type="button" class="icon-button" id="previous-photo" aria-label="Предыдущее фото">←</button>
+            <select id="photo-index" aria-label="Фото из загруженной подборки"></select>
+            <button type="button" class="icon-button" id="next-photo" aria-label="Следующее фото">→</button>
+          </div>
+        </section>
+
+        <section class="surface viewer" id="video-panel" aria-label="Просмотр видео" hidden>
+          <div class="surface-header"><h2>Видеозапись</h2><span class="source-label" id="video-label">Ожидает файл</span></div>
+          <div class="image-stage">
+            <video id="video-preview" controls playsinline hidden></video>
+            <div class="empty-preview" id="video-empty"><span class="viewfinder" aria-hidden="true"></span><span>Загрузите видео дороги</span></div>
+          </div>
+          <div class="surface-footer">
+            <span id="video-file-name" class="file-name">MP4, MOV, AVI, MKV, WebM</span>
+            <a id="video-download" class="text-button" download="дорога-с-рамками.mp4" hidden>Скачать видео</a>
+          </div>
+        </section>
+
+        <section class="surface quality" aria-labelledby="quality-title">
+          <div class="surface-header">
+            <h2 id="quality-title">Качество распознавания</h2>
+            <span class="source-label" id="quality-count">Нет оценки</span>
+          </div>
+          <div class="quality-grid">
+            <div><span>mAP@0.5</span><strong id="quality-map50">—</strong></div>
+            <div><span>mAP@0.5:0.95</span><strong id="quality-map95">—</strong></div>
+            <div><span>F1</span><strong id="quality-f1">—</strong></div>
+            <div><span>Точность</span><strong id="quality-precision">—</strong></div>
+            <div><span>Полнота</span><strong id="quality-recall">—</strong></div>
+            <div><span>Accuracy по кадрам</span><strong id="quality-accuracy">—</strong></div>
+          </div>
+          <p class="quality-counts" id="quality-details" hidden></p>
+          <p class="quality-caption" id="quality-note">Загрузите разметку, чтобы посчитать метрики.</p>
+        </section>
+
+        <section class="surface results" id="results-panel" aria-labelledby="results-title">
+          <div class="surface-header"><h2 id="results-title">Найденные дефекты</h2><span class="source-label" id="result-count">—</span></div>
+          <p class="results-empty" id="results-empty">Результаты появятся после анализа кадра.</p>
+          <div class="table-wrap" id="photo-detections" hidden>
+            <table>
+              <thead><tr><th scope="col">Класс</th><th scope="col">Дефект</th><th scope="col">Уверенность</th></tr></thead>
+              <tbody id="photo-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="right-column">
+        <form class="surface controls" id="controls">
+          <div class="surface-header"><h2>Настройки</h2><span class="settings-glyph" aria-hidden="true"></span></div>
+          <div class="control-body">
+            <div class="file-field" id="file-field">
+              <label class="field-title" for="media-file" id="file-title">Изображение</label>
+              <label class="dropzone" id="dropzone" for="media-file">
+                <input type="file" id="media-file" accept="image/*" multiple>
+                <span class="upload-icon" aria-hidden="true">↑</span>
+                <span><strong id="upload-action">Открыть фото</strong><small id="upload-hint">до 500 фото за раз</small></span>
+              </label>
+              <small class="field-hint" id="paste-hint">Перетащите файлы или вставьте снимок (Ctrl+V).</small>
+            </div>
+            <div class="field">
+              <label class="field-title" for="annotation-files">Разметка для оценки</label>
+              <div class="annotation-controls">
+                <label class="dropzone" for="annotation-files">
+                  <input type="file" id="annotation-files" accept=".zip,.txt" multiple aria-describedby="annotation-status">
+                  <span class="upload-icon" aria-hidden="true">↑</span>
+                  <span><strong id="annotation-action">Загрузить разметку</strong><small id="annotation-name">YOLO · ZIP или TXT</small></span>
+                </label>
+                <button type="button" class="icon-button" id="clear-annotations" aria-label="Убрать разметку" hidden>×</button>
+              </div>
+              <small class="field-hint" id="annotation-status" role="status">Имена файлов разметки должны совпадать с именами кадров.</small>
+            </div>
+            <label class="field">
+              <span class="field-title">Модель</span>
+              <select id="model-select" aria-label="Веса модели"></select>
+            </label>
+            <div class="field slider-field">
+              <label for="confidence" id="confidence-label" class="field-title">Порог уверенности</label>
+              <input type="number" id="confidence-value" aria-label="Числовое значение порога уверенности"
+                inputmode="decimal" min="0.05" max="0.90" step="0.01" value="0.25" required>
+              <input type="range" id="confidence" min="0.05" max="0.90" step="0.01" value="0.25">
+            </div>
+            <label class="field" id="video-step-field" hidden>
+              <span class="field-title">Обрабатывать каждый N-й кадр</span>
+              <input id="video-step" type="number" min="1" max="30" value="6" required>
+            </label>
+            <label class="field" id="photo-size-field">
+              <span class="field-title">Размер входа</span>
+              <select id="photo-size"><option value="640">640 px</option></select>
+              <small id="photo-size-hint" class="field-hint" hidden>Для F2 размер входа фиксирован на 800 px.</small>
+            </label>
+            <button type="submit" class="primary-button" id="run-button">Найти дефекты <span aria-hidden="true">↗</span></button>
+            <div id="status" class="status" role="status" hidden><progress id="batch-progress" hidden></progress><span id="status-message"></span></div>
+          </div>
+        </form>
+
+        <section class="surface legend" aria-labelledby="legend-title">
+          <div class="surface-header"><h2 id="legend-title">Классы дефектов</h2></div>
+          <ul>
+            <li><span class="legend-icon d00" aria-hidden="true"></span><span>Продольная трещина</span><code>D00</code></li>
+            <li><span class="legend-icon d10" aria-hidden="true"></span><span>Поперечная трещина</span><code>D10</code></li>
+            <li><span class="legend-icon d20" aria-hidden="true"></span><span>Сетка трещин</span><code>D20</code></li>
+            <li><span class="legend-icon d40" aria-hidden="true"></span><span>Выбоина</span><code>D40</code></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+av
+fastapi
+numpy
+onnxruntime
+opencv-python
+pandas
+python-multipart
+PyYAML
+ultralytics
+uvicorn
